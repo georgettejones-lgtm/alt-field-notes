@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0A2540">
+<title>ATL Field Notes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Field Notes">
+<style>
+  :root{
+    --navy:#0A2540; --navy-deep:#061829; --teal:#1A7A80; --gold:#C8A157;
+    --cream:#FAF6EC; --line:rgba(250,246,236,0.14); --ok:#3f9d6b; --warn:#c66;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Arial,Helvetica,sans-serif;background:var(--navy-deep);
+    color:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,.serif{font-family:Georgia,'Times New Roman',serif;}
+
+  header{background:linear-gradient(180deg,var(--navy),var(--navy-deep));
+    border-bottom:1px solid var(--line);padding:18px 22px;position:sticky;top:0;z-index:20;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .mono{width:42px;height:42px;border-radius:9px;background:var(--navy);
+    border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;
+    font-family:Georgia,serif;font-weight:700;color:var(--gold);font-size:15px;letter-spacing:1px;}
+  .brand h1{font-size:21px;color:var(--cream);font-weight:700;letter-spacing:.3px;}
+  .brand .sub{font-size:12px;letter-spacing:3px;color:var(--teal);
+    filter:brightness(1.4);text-transform:uppercase;margin-top:2px;}
+
+  nav{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap;}
+  nav button{background:transparent;border:1px solid var(--line);color:var(--cream);
+    padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:700;letter-spacing:.5px;
+    cursor:pointer;opacity:.72;transition:.15s;}
+  nav button:hover{opacity:1;border-color:var(--teal);}
+  nav button.active{background:var(--gold);color:var(--navy);border-color:var(--gold);opacity:1;}
+  nav button .count{font-size:11px;opacity:.7;margin-left:5px;}
+
+  main{max-width:920px;margin:0 auto;padding:26px 22px 90px;}
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .card{background:linear-gradient(180deg, #0c2c4a, var(--navy));border:1px solid var(--line);border-radius:16px;
+    padding:24px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,0.28);}
+  .card h2{font-size:20px;color:var(--gold);margin-bottom:4px;}
+  .cardhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .cardhead h2{margin-bottom:0;}
+  .pill{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--teal);
+    filter:brightness(1.4);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-weight:700;}
+  .seclabel{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-size:16px;
+    color:var(--gold);margin:26px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line);}
+  .seclabel .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);
+    box-shadow:0 0 9px rgba(200,161,87,.7);flex:0 0 auto;}
+  .card .hint{font-size:13px;opacity:.62;margin-bottom:16px;}
+
+  label{display:block;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;
+    color:var(--teal);filter:brightness(1.4);font-weight:700;margin:14px 0 7px;}
+  input,textarea,select{width:100%;background:var(--navy-deep);
+    border:1px solid var(--line);border-radius:10px;color:var(--cream);
+    padding:13px 14px;font-size:15px;font-family:inherit;-webkit-appearance:none;appearance:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal);
+    box-shadow:0 0 0 3px rgba(26,122,128,0.22);background:#08203a;}
+  input::placeholder,textarea::placeholder{color:rgba(250,246,236,0.38);}
+  /* date input: left-align value, remove odd native spacing */
+  input[type=date]{text-align:left;min-height:50px;position:relative;}
+  input[type=date]::-webkit-date-and-time-value{text-align:left;}
+  input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.7) sepia(1) saturate(2) hue-rotate(5deg);
+    opacity:.8;cursor:pointer;}
+  /* custom dropdown chevron for selects */
+  select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' stroke='%23C8A157' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;cursor:pointer;}
+  textarea{resize:vertical;min-height:88px;line-height:1.5;}
+  .row{display:flex;gap:14px;flex-wrap:wrap;}
+  .row>div{flex:1;min-width:200px;}
+
+  /* round voice button */
+  .voicebar{display:flex;align-items:center;gap:16px;margin:16px 0 4px;}
+  .micbtn{width:68px;height:68px;flex:0 0 auto;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 35% 30%, #2596a0, var(--teal));color:var(--cream);
+    font-size:27px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(26,122,128,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+    transition:transform .12s, box-shadow .15s, background .15s;}
+  .micbtn:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(26,122,128,0.5);}
+  .micbtn:active{transform:scale(0.95);}
+  .micbtn.rec{background:radial-gradient(circle at 35% 30%, #d77, var(--warn));
+    box-shadow:0 0 0 6px rgba(204,102,102,0.25), 0 6px 18px rgba(204,102,102,0.45);
+    animation:micpulse 1.3s infinite;}
+  @keyframes micpulse{0%,100%{box-shadow:0 0 0 6px rgba(204,102,102,0.22),0 6px 18px rgba(204,102,102,0.4);}
+    50%{box-shadow:0 0 0 14px rgba(204,102,102,0),0 6px 18px rgba(204,102,102,0.4);}}
+  .micbtn:disabled{opacity:.4;cursor:not-allowed;}
+  .voicemeta{flex:1;}
+  .voicelabel{font-size:15px;font-weight:700;color:var(--cream);}
+  .voicestatus{font-size:12.5px;opacity:.65;margin-top:3px;line-height:1.4;}
+
+  .btn{border:none;border-radius:10px;padding:13px 20px;font-size:14.5px;font-weight:700;
+    cursor:pointer;letter-spacing:.4px;transition:.15s;font-family:inherit;}
+  .btn-gold{background:var(--gold);color:var(--navy);box-shadow:0 3px 12px rgba(200,161,87,0.25);}
+  .btn-gold:hover{filter:brightness(1.07);transform:translateY(-1px);}
+  .btn-ghost{background:transparent;color:var(--cream);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--teal);}
+  .btn-teal{background:var(--teal);color:var(--cream);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.55;}}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;}
+
+  .note{background:var(--navy);border:1px solid var(--line);border-radius:12px;
+    padding:16px 18px;margin-bottom:13px;position:relative;}
+  .note.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:rgba(200,161,87,.10);}
+  .note .top{display:flex;align-items:flex-start;gap:12px;}
+  .note input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;margin-top:2px;accent-color:var(--gold);cursor:pointer;}
+  .note .body{flex:1;}
+  .note .ntitle{font-family:Georgia,serif;font-size:17px;color:var(--cream);font-weight:700;}
+  .note .meta{font-size:12.5px;opacity:.6;margin-top:3px;}
+  .tagpill{display:inline-block;background:rgba(26,122,128,.22);border:1px solid var(--teal);
+    color:var(--cream);font-size:11px;letter-spacing:.6px;padding:3px 9px;border-radius:20px;
+    text-transform:uppercase;font-weight:700;margin-top:8px;}
+  .note .fields{font-size:13.5px;margin-top:11px;display:none;}
+  .note.open .fields{display:block;}
+  .note .fields div{margin:0 0 11px;}
+  .note .fields b{color:var(--gold);font-weight:700;display:block;margin-bottom:2px;}
+  .note .fields span{display:block;}
+  .note .ctl{display:flex;gap:8px;margin-top:12px;}
+  .note .ctl button{font-size:12px;padding:6px 12px;}
+
+  .compilebar{position:fixed;left:0;right:0;bottom:0;background:var(--navy);
+    border-top:1px solid var(--gold);padding:13px 22px;display:flex;align-items:center;
+    justify-content:space-between;gap:14px;z-index:30;transform:translateY(110%);transition:.2s;}
+  .compilebar.show{transform:none;}
+  .compilebar .n{font-size:14px;font-weight:700;}
+
+  .empty{text-align:center;opacity:.5;padding:50px 20px;font-size:14.5px;}
+  .postit{background:linear-gradient(180deg,#fff7bf,#ffe97a);color:#3a2f00;border-radius:3px;
+    padding:22px 20px 16px;margin:0 0 18px;box-shadow:0 12px 24px rgba(0,0,0,.32);
+    transform:rotate(-0.7deg);position:relative;}
+  .postit .tape{position:absolute;top:-10px;left:50%;transform:translateX(-50%) rotate(1deg);
+    width:130px;height:22px;background:rgba(255,255,255,.4);border:1px solid rgba(0,0,0,.05);
+    box-shadow:0 2px 5px rgba(0,0,0,.12);}
+  .postit .pithead{font-family:"Marker Felt","Comic Sans MS",cursive;font-size:21px;font-weight:700;
+    color:#5a4a00;margin-bottom:8px;}
+  .postit textarea{width:100%;min-height:92px;background:transparent;border:none !important;
+    box-shadow:none !important;border-radius:0;padding:0;resize:vertical;
+    font-family:"Marker Felt","Comic Sans MS",cursive;font-size:16.5px;color:#3a2f00;line-height:1.55;}
+  .postit textarea:focus{outline:none;}
+  .postit textarea::placeholder{color:rgba(58,47,0,.42);}
+  .pitbtns{display:flex;gap:10px;margin-top:10px;}
+  .pit-save{background:var(--navy);color:var(--cream);}
+  .pit-save:hover{filter:brightness(1.15);}
+  .pit-clear{background:transparent;color:#3a2f00;border:1px solid rgba(58,47,0,.45);}
+  .pit-clear:hover{background:rgba(58,47,0,.06);}
+  .cardnote{font-size:11.5px;opacity:.55;margin-top:14px;}
+  .privtag{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--navy);
+    background:var(--gold);border-radius:20px;padding:2px 8px;font-weight:700;vertical-align:middle;}
+  .chk{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--cream);opacity:.9;
+    cursor:pointer;margin:4px 0 2px;}
+  .chk input{width:auto;margin:0;flex:0 0 auto;transform:scale(1.15);}
+  .actbody{display:none;margin-top:10px;}
+  .note.open .actbody{display:block;}
+  .filedtag{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:#fff;
+    background:var(--teal);border-radius:20px;padding:2px 8px;font-weight:700;vertical-align:middle;}
+  .noteshead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:10px;}
+  .nh-count{font-size:12.5px;opacity:.6;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+  .noteshead .btn{font-size:12px;padding:7px 13px;}
+  .note.arch{opacity:.6;}
+  .archtag{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);
+    border:1px solid var(--gold);border-radius:12px;padding:2px 8px;font-weight:700;white-space:nowrap;}
+
+  .out{background:var(--navy);border:1px solid var(--line);border-radius:12px;
+    padding:18px;margin-bottom:16px;}
+  .out h3{font-size:16px;color:var(--gold);margin-bottom:10px;display:flex;
+    justify-content:space-between;align-items:center;}
+  .out pre{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;
+    background:var(--navy-deep);border:1px solid var(--line);border-radius:8px;padding:14px;
+    color:var(--cream);}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gold);
+    color:var(--navy);padding:11px 20px;border-radius:8px;font-weight:700;font-size:14px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:50;}
+  .toast.show{opacity:1;}
+  .filed{accent-color:var(--ok);width:18px;height:18px;}
+  .foot{font-size:11.5px;opacity:.4;text-align:center;margin-top:30px;letter-spacing:.5px;}
+  .data-tools{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+  .guide h3{font-family:Georgia,serif;font-size:18px;color:var(--gold);margin:22px 0 8px;}
+  .guide p{font-size:14.5px;line-height:1.6;color:var(--cream);opacity:.9;margin:0 0 12px;}
+  .guide ul{margin:0 0 12px;padding-left:20px;}
+  .guide li{font-size:14.5px;line-height:1.6;color:var(--cream);opacity:.9;margin-bottom:7px;}
+  .guide b{color:var(--cream);opacity:1;font-weight:700;}
+  .weekset{display:flex;align-items:center;gap:11px;margin-bottom:15px;}
+  .weekset .wlabel{margin:0;font-size:12px;letter-spacing:1px;text-transform:uppercase;
+    color:var(--teal);filter:brightness(1.4);font-weight:700;}
+  .weekset select{width:auto;min-width:150px;}
+  .promptbox{white-space:pre-wrap;font-size:12.5px;line-height:1.5;background:var(--navy-deep);
+    border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--cream);opacity:.92;margin:4px 0 8px;}
+  .acctmgr{margin:6px 0 8px;}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(26,122,128,.2);
+    border:1px solid var(--teal);border-radius:20px;padding:6px 6px 6px 14px;margin:0 8px 8px 0;
+    font-size:13px;font-weight:700;color:var(--cream);}
+  .chip button{background:none;border:none;color:var(--cream);font-size:17px;cursor:pointer;
+    line-height:1;padding:0 4px;opacity:.7;}
+  .chip button:hover{opacity:1;}
+  .addacct{display:flex;gap:8px;margin-top:8px;}
+  .addacct input{flex:1;}
+  .addacct .btn{flex:0 0 auto;}
+  .data-tools button{font-size:12px;padding:7px 14px;}
+  .capmode{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:2px 0 14px;}
+  .capmode .cm{background:transparent;border:none;color:var(--cream);opacity:.6;font-family:Arial,sans-serif;
+    font-size:13px;font-weight:700;padding:9px 16px;cursor:pointer;letter-spacing:.3px;}
+  .capmode .cm.active{background:var(--gold);color:var(--navy);opacity:1;}
+  .card.quick .adv{display:none !important;}
+  .card.quick .row{display:block;}
+
+  .protopill{display:inline-block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--navy);background:var(--gold);border-radius:20px;padding:3px 10px;font-weight:700;
+    vertical-align:middle;margin-left:8px;font-family:Arial,sans-serif;}
+  .demobar{background:linear-gradient(180deg,#0c2c4a,#0A2540);
+    border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;
+    padding:15px 18px;margin:0 0 16px;}
+  .demobar-title{font-family:Georgia,serif;font-size:17px;font-weight:700;color:var(--gold);margin-bottom:5px;}
+  .demobar p{font-size:13px;line-height:1.5;color:var(--cream);opacity:.92;margin:0 0 11px;}
+  #resetDemo{font-size:12.5px;padding:8px 14px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mono">ATL</div>
+    <div>
+      <h1>Field Notes <span class="protopill">Prototype</span></h1>
+      <div class="sub">Account Technical Leadership</div>
+    </div>
+  </div>
+  <nav>
+    <button data-tab="capture" class="active">Capture</button>
+    <button data-tab="notes">Notes <span class="count" id="cNotes">0</span></button>
+    <button data-tab="activities">Tech Activities <span class="count" id="cActs">0</span></button>
+    <button data-tab="generate">Generate</button>
+    <button data-tab="guide">Guide</button>
+  </nav>
+</header>
+
+<main>
+  <!-- CAPTURE -->
+  <section class="panel active" id="capture">
+    <div class="demobar">
+      <div class="demobar-title">Prototype for demonstration</div>
+      <p>A proof of concept for automating the ATL weekly workflow, intended to be rebuilt in Bob or watsonx. Sample data is loaded so you can explore. Notes stay in your browser. Please do not enter real customer or account data.</p>
+      <button class="btn btn-ghost" id="resetDemo">Reset demo data</button>
+    </div>
+    <div class="postit">
+      <div class="tape"></div>
+      <div class="pithead">Scratch Pad</div>
+      <textarea id="scratch" placeholder="Jot anything. A name, a reminder, a half-thought to deal with later."></textarea>
+      <div class="pitbtns">
+        <button class="btn pit-save" id="scratchSave">Save</button>
+        <button class="btn pit-clear" id="scratchClear">Clear</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="cardhead">
+        <h2 class="serif">New Meeting Note</h2>
+      </div>
+      <div class="capmode">
+        <button type="button" class="cm" data-mode="full">Full note</button>
+        <button type="button" class="cm" data-mode="quick">Quick paste</button>
+      </div>
+      <div class="hint" id="capHint">Capture fast. Raw is fine. Nothing is rewritten, your words stay your words.</div>
+
+      <div class="seclabel adv"><span class="dot"></span>Meeting details</div>
+      <div class="row">
+        <div>
+          <label>Account</label>
+          <select id="f_account" class="acctsel"></select>
+        </div>
+        <div>
+          <label>Meeting date</label>
+          <input id="f_date" type="date">
+        </div>
+      </div>
+      <div class="row">
+        <div class="adv">
+          <label>Title (auto-suggested)</label>
+          <input id="f_title" placeholder="e.g. Intro with App Dev CSE">
+        </div>
+        <div class="adv">
+          <label>Engagement type</label>
+          <select id="f_engage">
+            <option>1:1 Meeting</option>
+            <option>Cadence</option>
+            <option>Transcript</option>
+            <option>Workshop</option>
+            <option>Discovery Call</option>
+            <option>Technical Deep-Dive</option>
+            <option>QBR</option>
+            <option>Executive Briefing</option>
+            <option>SME Coordination</option>
+            <option>Email / Async</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="seclabel adv"><span class="dot"></span>What happened</div>
+      <div class="adv">
+        <label>Who (names, roles)</label>
+        <input id="f_who" placeholder="e.g. Jane Smith, Director of Infrastructure">
+      </div>
+
+      <label id="discLabel">What was discussed</label>
+      <textarea id="f_discussed" placeholder="Talk or type. Raw is fine. Paste a transcript here."></textarea>
+      <div class="voicebar">
+        <button class="micbtn" id="micBtn" type="button" aria-label="Start voice dictation">&#127908;</button>
+        <div class="voicemeta">
+          <div class="voicelabel" id="voiceLabel">Tap to dictate</div>
+          <div id="micStatus" class="voicestatus"></div>
+        </div>
+      </div>
+
+      <div class="row adv">
+        <div>
+          <label>Challenge addressed</label>
+          <textarea id="f_challenge" placeholder="What problem or question came up?"></textarea>
+        </div>
+        <div>
+          <label>Outcome or next step</label>
+          <textarea id="f_next" placeholder="What was decided or what happens next?"></textarea>
+        </div>
+      </div>
+
+      <div class="seclabel adv"><span class="dot"></span>Follow-up</div>
+      <div class="row adv">
+        <div>
+          <label>Opportunity (ISC name)</label>
+          <input id="f_opp" placeholder="e.g. Account, Mainframe Modernization">
+        </div>
+        <div>
+          <label>Topic tag</label>
+          <select id="f_topic">
+            <option>Storage</option>
+            <option>OpenShift / Virt</option>
+            <option>PowerVS / DR</option>
+            <option>Hybrid Cloud</option>
+            <option>Data & Streaming</option>
+            <option>AI Infrastructure</option>
+            <option>Cyber Resilience</option>
+            <option>Stakeholder</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="adv">
+        <label>Blocker (optional)</label>
+        <input id="f_blocker" placeholder="Anything in the way?">
+      </div>
+
+      <div class="adv">
+        <label>Keeper fact (the one thing to remember)</label>
+        <input id="f_keeper" placeholder="A detail worth holding onto.">
+      </div>
+      <label class="chk adv"><input type="checkbox" id="f_private"> Keep private, for my digest and planning only, never in a blog</label>
+
+      <div class="actions">
+        <button class="btn btn-gold" id="saveNote">Save note</button>
+        <button class="btn btn-ghost" id="clearForm">Clear</button>
+      </div>
+      <div class="cardnote">Stored only on this device. Nothing is uploaded or sent anywhere.</div>
+    </div>
+  </section>
+
+  <!-- NOTES -->
+  <section class="panel" id="notes">
+    <div id="notesList"></div>
+  </section>
+
+  <!-- ACTIVITIES -->
+  <section class="panel" id="activities">
+    <div class="card">
+      <h2 class="serif">Tech Activities</h2>
+      <div class="hint">Type a tech activity and it saves here, so you can review and edit anytime. Tap Summarize to send the raw note to your assistant for a 200-word version, then copy that summary into ISC. Tick Filed once it is in.</div>
+      <button class="btn btn-gold" id="addAct">+ New tech activity</button>
+    </div>
+    <div id="actsList"></div>
+  </section>
+
+  <!-- GENERATE -->
+  <section class="panel" id="generate">
+    <div class="card">
+      <h2 class="serif">Weekly Deliverables</h2>
+      <div class="hint">On Friday, copy your week and paste it into Copilot. <b>Copy for blog</b> writes your account blogs and leaves private notes out. <b>Copy for digest</b> writes your takeaways, recommendations, and actions, and includes everything.</div>
+      <div class="weekset">
+        <label class="wlabel">Week starts</label>
+        <select id="weekMode">
+          <option value="mon">Monday</option>
+          <option value="sun">Sunday</option>
+          <option value="rolling">Last 7 days</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button class="btn btn-gold" id="copyWeek">Copy for blog</button>
+        <button class="btn btn-gold" id="copyDigest">Copy for digest</button>
+        <button class="btn btn-ghost" id="copyAll">Copy all notes</button>
+        <button class="btn btn-ghost" id="copySel">Copy selected</button>
+        <button class="btn btn-ghost" id="copyPrompt">Copy prompt</button>
+      </div>
+      <div style="font-size:12.5px;opacity:.6;margin-top:12px;" id="copyScope">Both buttons bundle notes dated in the current week with a ready prompt on top. Blog leaves private notes out, digest includes them. Archived notes are left out of both.</div>
+    </div>
+    <div class="card">
+      <h3 class="serif" style="font-size:17px;color:var(--gold);margin-bottom:4px;">Quick draft (in-app)</h3>
+      <div class="hint">Select notes on the Notes tab, then generate template drafts here.</div>
+      <div class="actions">
+        <button class="btn btn-ghost" id="genBtn">Generate from selected</button>
+        <button class="btn btn-ghost" id="genAll">Use this week</button>
+      </div>
+      <div style="font-size:12.5px;opacity:.6;margin-top:10px;" id="genScope">No notes selected.</div>
+    </div>
+    <div id="outBox"></div>
+    <div class="card">
+      <h3 class="serif" style="font-size:17px;color:var(--gold);margin-bottom:4px;">Saved outputs</h3>
+      <div class="hint">Paste a finished blog or digest back from Copilot to keep it here alongside this week's notes.</div>
+      <div class="row">
+        <div>
+          <label>Type</label>
+          <select id="o_kind"><option value="Digest">Digest</option><option value="Blog">Blog</option><option value="Other">Other</option></select>
+        </div>
+        <div>
+          <label>Label (optional)</label>
+          <input id="o_label" placeholder="e.g. Week of June 29, or account">
+        </div>
+      </div>
+      <label>Paste the finished text</label>
+      <textarea id="o_text" placeholder="Paste the blog or digest Copilot produced."></textarea>
+      <div class="actions">
+        <button class="btn btn-gold" id="saveOut">Save output</button>
+        <button class="btn btn-ghost" id="clearOut">Clear</button>
+      </div>
+      <div id="outList" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="panel" id="guide">
+    <div class="card guide">
+      <h2 class="serif">How to use Field Notes</h2>
+      <div class="hint">Your capture bucket all week, your weekly blog handoff on Friday.</div>
+
+      <h3>The weekly rhythm</h3>
+      <p><b>Monday through Thursday.</b> Open Capture and log each meeting as it happens. Raw and messy is fine. Pick the account and engagement type, talk or type the running notes, and fill the rest when you have a moment. Tick <b>Keep private</b> on anything that is internal strategy, so it stays out of a published blog.</p>
+      <p><b>Friday.</b> Open the Generate tab. Tap <b>Copy for blog</b> to get your account blogs, or <b>Copy for digest</b> to get your takeaways, recommendations, and actions. Paste the block into Copilot, then bring the finished text back and keep it under <b>Saved outputs</b>. After a blog copy, the app offers to archive that week so next week starts clean.</p>
+
+      <h3>Blog, digest, and private notes</h3>
+      <ul>
+        <li><b>Copy for blog</b> asks for your weekly account blogs and follow ups. It leaves private notes out.</li>
+        <li><b>Copy for digest</b> asks for key takeaways, recommendations, and a consolidated action list. It includes everything, private notes too, since the digest is your own planning document.</li>
+        <li><b>Keep private</b> on the Capture form marks a note as planning only. It shows a Private tag on the Notes tab and never lands in a blog.</li>
+      </ul>
+
+      <h3>Where things live</h3>
+      <ul>
+        <li><b>Capture</b> is the new note form. Save adds it to your list.</li>
+        <li><b>Notes</b> holds every saved note. Tap one to expand, use checkboxes to select, archive, or delete. This is where you go to see previous notes.</li>
+        <li><b>Tech Activities</b> are ISC-ready records with a filed-in-CRM checkbox.</li>
+        <li><b>Generate</b> has the copy buttons, and a <b>Saved outputs</b> area to keep finished blogs and digests.</li>
+        <li><b>Guide</b> is this page.</li>
+      </ul>
+
+      <h3>Saved outputs</h3>
+      <p>The app stores your notes. Your finished blog or digest is written by Copilot, outside the app. To keep it together with the week, paste it into <b>Saved outputs</b> on the Generate tab, pick the type, and save. You can view, copy, or delete saved outputs anytime. They are stored on this device like your notes.</p>
+
+      <h3>Your accounts</h3>
+      <p>Add your accounts once here and they appear in every account dropdown, on Capture and on Tech Activities. You can also add one on the fly by choosing Add account in any dropdown.</p>
+      <div id="acctMgr" class="acctmgr"></div>
+
+      <h3>Choosing the week</h3>
+      <p>On the Generate tab, <b>Week starts</b> lets you set your boundary to Monday, Sunday, or a rolling last 7 days. <b>Copy this week</b> then bundles only the notes that fall in that range. Pick rolling if your meetings spill across weekends.</p>
+
+      <h3>The assistant prompt</h3>
+      <p>Each copy button includes the right prompt on top, so you can paste it straight in. <b>Copy for blog</b> asks for blogs, a follow-up checklist, and ISC entries. <b>Copy for digest</b> asks for takeaways, recommendations, and actions. You can also grab the blog prompt on its own with <b>Copy prompt</b>.</p>
+      <pre id="guidePrompt" class="promptbox"></pre>
+
+      <h3>Tech Activities and ISC</h3>
+      <p>The <b>Tech Activities</b> tab keeps a list of your activities. Tap one to open it, or tap <b>New tech activity</b> to add one. Type a raw activity note and it saves automatically, so you can come back to review and edit it anytime. When it is ready, tap <b>Summarize in assistant</b>, which copies the raw note with a prompt asking for a 200-word version. Paste that into your assistant, then copy the result straight into ISC. The app never connects to ISC, so you do that paste yourself. Tick <b>Filed in ISC</b> to mark which ones are done.</p>
+
+      <h3>Voice and dictation</h3>
+      <p>The round teal button uses browser speech, which works in Safari once you allow microphone access. The most reliable option on iPhone is your keyboard dictation. Tap into the running notes field, tap the mic key on the keyboard, and talk. It works everywhere.</p>
+      <p>If the button says microphone blocked, open the app in Safari directly, not inside another app's preview window, and allow the microphone.</p>
+
+      <h3>Your data and backup</h3>
+      <ul>
+        <li>Notes are stored on this device only. Nothing is sent anywhere.</li>
+        <li>Storage is per device, so your phone and laptop do not sync to each other.</li>
+        <li>Use <b>Export backup</b> to save a file of all notes, and <b>Import backup</b> to restore it elsewhere.</li>
+        <li>Clearing browser data erases notes, so export first.</li>
+      </ul>
+
+      <h3>Remember</h3>
+      <p>The app holds your week, but chat sessions do not remember those notes between conversations. The Friday paste is what carries the week over to Copilot. As long as you paste, nothing is lost.</p>
+    </div>
+  </section>
+
+  <div class="data-tools">
+    <button class="btn btn-ghost" id="exportBtn">Export backup</button>
+    <button class="btn btn-ghost" id="importBtn">Import backup</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none;">
+  </div>
+  <div class="foot">ATL FIELD NOTES &nbsp;&middot;&nbsp; A COMMUNITY TOOL FOR ACCOUNT TECHNICAL LEADERS &nbsp;&middot;&nbsp; PROTOTYPED BY JETTA JONES &nbsp;&middot;&nbsp; v1.0</div>
+</main>
+
+<div class="compilebar" id="compilebar">
+  <span class="n"><span id="selCount">0</span> notes selected</span>
+  <div style="display:flex;gap:10px;">
+    <button class="btn btn-ghost" id="clearSel">Clear</button>
+    <button class="btn btn-gold" id="compileSel">Compile selected →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const KEY='atl_field_notes_v1', AKEY='atl_field_acts_v1';
+const COPILOT_PROMPT = `You are helping me write my weekly ATL field notes. Below are my raw notes for the week, grouped by account.
+
+Please do three things:
+1. Write a weekly blog for each account in my voice. Warm, first person, plain English. Lead with any major win. Use short paragraphs. No colons in the prose and no em dashes. End an account with a short Potential Opportunities section only when there are forward looking items, framed as early and developing.
+2. List the follow up actions across all accounts as a simple checklist.
+3. Write ISC activity log entries in date first house style, one per engagement, filed against the named opportunity. Keep each concise with the date, the engagement and who, a short description, and the next step.
+
+Keep my wording where you can. Do not invent details that are not in the notes.`;
+const TECHACT_PROMPT = `Summarize this tech activity in about 200 words, in my voice. First person, plain English, factual and concise for a CRM activity log. No colons in the prose and no em dashes. Do not invent details that are not in my notes.`;
+const ACT_TYPES = ["Architecture","Demo","Client Briefing","Client Technical Strategy","Workshop","Partner Enablement","Discovery","Deep Dive","Other"];
+const DIGEST_PROMPT = `You are helping me write my weekly ATL digest for account planning. Below are my raw notes for the week, grouped by account. Some are marked private, which is fine, this digest is for my own use.
+
+Please produce three sections:
+1. Key Takeaways, grouped by account. The durable insights I will want months from now.
+2. Recommendations, grouped by account, plus a short cross account set.
+3. Action Items, one consolidated numbered list across all accounts.
+
+Write in plain English, first person where natural. No colons in the prose and no em dashes. Keep my wording where you can, and do not invent details that are not in the notes.`;
+let notes = load(KEY), acts = load(AKEY), selected = new Set();
+let accounts = JSON.parse(localStorage.getItem('atl_accounts')||'null') || [];
+function saveAccounts(){ localStorage.setItem('atl_accounts', JSON.stringify(accounts)); }
+function accountOptions(sel){
+  let o = accounts.map(a=>`<option value="${esc(a)}" ${a===sel?'selected':''}>${esc(a)}</option>`).join('');
+  if(!accounts.length) o = `<option value="" disabled ${sel?'':'selected'}>Add an account first</option>` + o;
+  o += `<option value="__add">+ Add account…</option>`;
+  return o;
+}
+function refreshAcctSelects(){
+  document.querySelectorAll('.acctsel').forEach(s=>{
+    const cur = s.dataset.cur || s.value || '';
+    s.innerHTML = accountOptions(cur);
+    if(s.value!==cur) s.value=cur;
+    if(!s._bound){ s._bound=true; s.addEventListener('change', ()=>{
+      if(s.value==='__add'){
+        const name=(prompt('New account name')||'').trim();
+        if(name && !accounts.includes(name)){ accounts.push(name); saveAccounts(); renderAccountsManager(); }
+        refreshAcctSelects();
+        s.value = name || (accounts[0]||''); s.dataset.cur=s.value;
+      } else { s.dataset.cur=s.value; }
+      if(s.dataset.aacct){ const a=acts.find(x=>x.id===s.dataset.aacct); if(a){ a.account=s.value; save(); } }
+    }); }
+  });
+}
+function renderAccountsManager(){
+  const c=document.getElementById('acctMgr'); if(!c) return;
+  c.innerHTML = (accounts.length ? accounts.map(a=>`<span class="chip">${esc(a)}<button data-rmacct="${esc(a)}" aria-label="Remove">&times;</button></span>`).join('') : '<span style="opacity:.6;font-size:13.5px;">No accounts yet. Add your first one below.</span>')
+    + `<div class="addacct"><input id="newAcct" placeholder="Add account name"><button class="btn btn-gold" id="addAcctBtn">Add</button></div>`;
+  c.querySelectorAll('[data-rmacct]').forEach(b=>b.onclick=()=>{ accounts=accounts.filter(x=>x!==b.dataset.rmacct); saveAccounts(); renderAccountsManager(); refreshAcctSelects(); });
+  const add=()=>{ const i=c.querySelector('#newAcct'); const v=(i.value||'').trim(); if(v && !accounts.includes(v)){ accounts.push(v); saveAccounts(); renderAccountsManager(); refreshAcctSelects(); } };
+  c.querySelector('#addAcctBtn').onclick=add;
+  c.querySelector('#newAcct').onkeydown=e=>{ if(e.key==='Enter') add(); };
+}
+
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(notes)); localStorage.setItem(AKEY, JSON.stringify(acts)); refreshCounts(); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1600); }
+function esc(s){ return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function fmtDate(d){ if(!d) return ''; const p=d.split('-'); return p.length===3 ? `${+p[1]}/${+p[2]}` : d; }
+function refreshCounts(){ $('#cNotes').textContent=notes.filter(n=>!n.archived).length; $('#cActs').textContent=acts.length; }
+
+// ---- tabs ----
+$$('nav button').forEach(b=>b.onclick=()=>{
+  $$('nav button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  $$('.panel').forEach(p=>p.classList.remove('active'));
+  $('#'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='notes') renderNotes();
+  if(b.dataset.tab==='activities') renderActs();
+});
+
+// ---- default date today ----
+$('#f_date').value = new Date().toISOString().slice(0,10);
+
+// ---- voice ----
+let rec=null, listening=false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(!SR){ $('#micBtn').disabled=true; $('#voiceLabel').textContent='Voice not available here'; $('#micStatus').textContent='Use your phone keyboard mic, or just type. Typing works everywhere.'; }
+const MIC='\u{1F399}', STOP='\u23F9';
+$('#micBtn').onclick=()=>{
+  if(!SR) return;
+  if(listening){ rec.stop(); return; }
+  rec=new SR(); rec.continuous=true; rec.interimResults=true; rec.lang='en-US';
+  let base=$('#f_discussed').value;
+  rec.onstart=()=>{ listening=true; $('#micBtn').innerHTML=STOP; $('#micBtn').classList.add('rec'); $('#voiceLabel').textContent='Listening… tap to stop'; $('#micStatus').textContent=''; };
+  rec.onresult=e=>{ let t=''; for(let i=e.resultIndex;i<e.results.length;i++) t+=e.results[i][0].transcript; $('#f_discussed').value=(base+' '+t).trim(); };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed' || e.error==='service-not-allowed'){
+      $('#voiceLabel').textContent='Microphone blocked here';
+      $('#micStatus').innerHTML='Tap the &#127908; mic key on your phone keyboard to dictate into this field instead, or open the app in Safari and allow microphone access.';
+    } else if(e.error==='no-speech'){
+      $('#voiceLabel').textContent='Tap to dictate';
+      $('#micStatus').textContent='Did not catch anything. Try again, or just type.';
+    } else {
+      $('#voiceLabel').textContent='Tap to dictate';
+      $('#micStatus').textContent='Voice unavailable here. Typing works everywhere, or use your phone keyboard mic.';
+    }
+    listening=false; $('#micBtn').innerHTML=MIC; $('#micBtn').classList.remove('rec');
+  };
+  rec.onend=()=>{ listening=false; $('#micBtn').innerHTML=MIC; $('#micBtn').classList.remove('rec'); $('#voiceLabel').textContent='Tap to dictate'; if(!$('#micStatus').textContent) $('#micStatus').textContent='Saved to the notes field.'; base=$('#f_discussed').value; };
+  rec.start();
+};
+
+// ---- save note ----
+$('#saveNote').onclick=()=>{
+  const n={ id:uid(),
+    title:$('#f_title').value.trim() || autoTitle(),
+    date:$('#f_date').value, account:$('#f_account').value, engage:$('#f_engage').value,
+    who:$('#f_who').value.trim(), discussed:$('#f_discussed').value.trim(),
+    challenge:$('#f_challenge').value.trim(), next:$('#f_next').value.trim(),
+    opp:$('#f_opp').value.trim(), topic:$('#f_topic').value,
+    blocker:$('#f_blocker').value.trim(), keeper:$('#f_keeper').value.trim(),
+    private:$('#f_private').checked };
+  if(!n.discussed && !n.title){ toast('Add a note or title first'); return; }
+  notes.unshift(n); save(); clearForm(); toast('Note saved');
+  $$('nav button')[1].click();
+};
+function autoTitle(){ const e=$('#f_engage').value, w=$('#f_who').value.trim(); return w ? `${e} — ${w.split('—')[0].split(',')[0].trim()}` : `${e} · ${$('#f_account').value}`; }
+function clearForm(){ ['f_title','f_who','f_discussed','f_challenge','f_next','f_opp','f_blocker','f_keeper'].forEach(i=>$('#'+i).value=''); const pv=$('#f_private'); if(pv) pv.checked=false; $('#micStatus').textContent=''; }
+$('#clearForm').onclick=clearForm;
+
+// ---- week + archive helpers ----
+let showArchived=false;
+let weekMode = localStorage.getItem('atl_weekmode') || 'mon';
+function weekBounds(d=new Date()){
+  const x=new Date(d); x.setHours(0,0,0,0);
+  if(weekMode==='rolling'){ const end=new Date(x); end.setDate(end.getDate()+1); const start=new Date(x); start.setDate(start.getDate()-6); return [start,end]; }
+  const day=x.getDay(); // 0=Sun .. 6=Sat
+  const back = weekMode==='sun' ? day : (day+6)%7;
+  const start=new Date(x); start.setDate(start.getDate()-back);
+  const end=new Date(start); end.setDate(end.getDate()+7);
+  return [start,end];
+}
+function inThisWeek(n){ if(!n.date) return false; const [s,e]=weekBounds(); const d=new Date(n.date+'T00:00:00'); return d>=s && d<e; }
+function activeNotes(){ return notes.filter(n=>!n.archived); }
+function thisWeekNotes(){ return activeNotes().filter(inThisWeek); }
+function maybeArchive(set){
+  const ids=set.map(n=>n.id);
+  if(confirm(`Mark these ${set.length} note(s) as summarized and archive them? They are set aside so next week's bundle stays clean. You can show archived notes anytime.`)){
+    notes.forEach(n=>{ if(ids.includes(n.id)) n.archived=true; });
+    selected.clear(); save(); renderNotes(); updateBar(); toast('Archived');
+  }
+}
+
+// ---- render notes ----
+function renderNotes(){
+  const L=$('#notesList');
+  const list = showArchived ? notes.filter(n=>n.archived) : activeNotes();
+  const archCount = notes.filter(n=>n.archived).length;
+  const head = `<div class="noteshead">
+    <span class="nh-count">${list.length} ${showArchived?'archived':(list.length===1?'note':'notes')}</span>
+    ${archCount?`<button class="btn btn-ghost" id="toggleArch">${showArchived?'Show active':'Show archived ('+archCount+')'}</button>`:''}
+  </div>`;
+  function wire(){ const t=$('#toggleArch'); if(t)t.onclick=()=>{ showArchived=!showArchived; renderNotes(); }; }
+  if(!list.length){ L.innerHTML=head+`<div class="empty">${showArchived?'No archived notes.':'No notes yet. Capture your first one on the Capture tab.'}</div>`; wire(); return; }
+  L.innerHTML = head + list.map(n=>`
+    <div class="note ${selected.has(n.id)?'sel':''} ${n.archived?'arch':''}" data-id="${n.id}">
+      <div class="top">
+        <input type="checkbox" ${selected.has(n.id)?'checked':''} data-sel="${n.id}">
+        <div class="body">
+          <div class="ntitle">${esc(n.title)}${n.archived?' <span class="archtag">Archived</span>':''}${n.private?' <span class="privtag">Private</span>':''}</div>
+          <div class="meta">${fmtDate(n.date)} · ${esc(n.account)} · ${esc(n.engage)}${n.who?' · '+esc(n.who):''}</div>
+          <span class="tagpill">${esc(n.topic)}</span>
+          <div class="fields">
+            ${n.discussed?`<div><b>Discussed</b><span>${esc(n.discussed)}</span></div>`:''}
+            ${n.challenge?`<div><b>Challenge</b><span>${esc(n.challenge)}</span></div>`:''}
+            ${n.next?`<div><b>Next</b><span>${esc(n.next)}</span></div>`:''}
+            ${n.opp?`<div><b>Opportunity</b><span>${esc(n.opp)}</span></div>`:''}
+            ${n.blocker?`<div><b>Blocker</b><span>${esc(n.blocker)}</span></div>`:''}
+            ${n.keeper?`<div><b>Keeper</b><span>${esc(n.keeper)}</span></div>`:''}
+          </div>
+          <div class="ctl">
+            <button class="btn btn-ghost" data-toggle="${n.id}">Details</button>
+            <button class="btn btn-ghost" data-arch="${n.id}">${n.archived?'Restore':'Archive'}</button>
+            <button class="btn btn-ghost" data-del="${n.id}">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+  wire();
+  L.querySelectorAll('[data-sel]').forEach(c=>c.onchange=()=>{ toggleSel(c.dataset.sel); });
+  L.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>b.closest('.note').classList.toggle('open'));
+  L.querySelectorAll('[data-arch]').forEach(b=>b.onclick=()=>{ const n=notes.find(x=>x.id===b.dataset.arch); n.archived=!n.archived; selected.delete(n.id); save(); renderNotes(); updateBar(); });
+  L.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ if(confirm('Delete this note?')){ notes=notes.filter(x=>x.id!==b.dataset.del); selected.delete(b.dataset.del); save(); renderNotes(); updateBar(); } });
+}
+function toggleSel(id){ selected.has(id)?selected.delete(id):selected.add(id); renderNotes(); updateBar(); }
+function updateBar(){ $('#selCount').textContent=selected.size; $('#compilebar').classList.toggle('show', selected.size>0); $('#genScope').textContent = selected.size? `${selected.size} note(s) selected.` : 'No notes selected.'; }
+$('#clearSel').onclick=()=>{ selected.clear(); renderNotes(); updateBar(); };
+$('#compileSel').onclick=()=>{ $$('nav button')[3].click(); generate([...selected]); };
+
+// ---- activities ----
+let openActs = new Set();
+function renderActs(){
+  const L=$('#actsList');
+  if(!acts.length){ L.innerHTML='<div class="empty">No tech activities yet. Tap New tech activity to start one.</div>'; return; }
+  const head=`<div class="noteshead"><span class="nh-count">${acts.length} ${acts.length===1?'activity':'activities'}</span></div>`;
+  L.innerHTML=head+acts.map(a=>`
+    <div class="note ${openActs.has(a.id)?'open':''}" data-id="${a.id}">
+      <div class="top">
+        <input type="checkbox" class="filed" ${a.filed?'checked':''} data-filed="${a.id}" title="Filed in ISC">
+        <div class="body">
+          <div class="ntitle" data-atoggle="${a.id}" style="cursor:pointer;">${esc(a.title||'Untitled activity')}${a.filed?' <span class="filedtag">Filed</span>':''}</div>
+          <div class="meta">${fmtDate(a.date)||'No date'} &middot; ${esc(a.account||'No account')}${a.type?' &middot; '+esc(a.type):''}${a.opp?' &middot; '+esc(a.opp):''}</div>
+          <div class="actbody">
+            <input value="${esc(a.title)}" data-at="${a.id}" placeholder="Activity title" style="font-family:Georgia,serif;font-size:16px;margin-bottom:8px;">
+            <div class="row">
+              <div><label style="margin-top:0;">Date</label><input type="date" data-ad="${a.id}" value="${a.date||''}"></div>
+              <div><label style="margin-top:0;">Account</label><select class="acctsel" data-aacct="${a.id}" data-cur="${esc(a.account||'')}"></select></div>
+            </div>
+            <label>Activity type</label>
+            <select data-atype="${a.id}">${ACT_TYPES.map(t=>`<option ${a.type===t?'selected':''}>${t}</option>`).join('')}</select>
+            <label>Opportunity (ISC name)</label>
+            <input value="${esc(a.opp)}" data-ao="${a.id}" placeholder="e.g. Account, Mainframe Modernization">
+            <label>Activity notes (type what happened)</label>
+            <textarea data-ab="${a.id}" placeholder="Raw is fine. What you did, who, outcome, next step.">${esc(a.body)}</textarea>
+            <div class="ctl">
+              <button class="btn btn-teal" data-asum="${a.id}">Summarize in assistant</button>
+              <button class="btn btn-ghost" data-adel="${a.id}">Delete</button>
+            </div>
+          </div>
+          <div class="ctl">
+            <button class="btn btn-ghost" data-atoggle="${a.id}">${openActs.has(a.id)?'Hide':'View / edit'}</button>
+            <span style="font-size:12px;opacity:.6;align-self:center;">${a.filed?'\u2713 Filed in ISC':'Not yet filed'}</span>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+  L.querySelectorAll('[data-atoggle]').forEach(b=>b.onclick=()=>{ const id=b.dataset.atoggle; openActs.has(id)?openActs.delete(id):openActs.add(id); renderActs(); });
+  L.querySelectorAll('[data-filed]').forEach(c=>c.onchange=()=>{ const a=acts.find(x=>x.id===c.dataset.filed); a.filed=c.checked; save(); renderActs(); });
+  L.querySelectorAll('[data-at]').forEach(i=>i.onchange=()=>{ acts.find(x=>x.id===i.dataset.at).title=i.value; save(); });
+  L.querySelectorAll('[data-ad]').forEach(i=>i.onchange=()=>{ acts.find(x=>x.id===i.dataset.ad).date=i.value; save(); });
+  L.querySelectorAll('[data-ao]').forEach(i=>i.onchange=()=>{ acts.find(x=>x.id===i.dataset.ao).opp=i.value; save(); });
+  L.querySelectorAll('[data-atype]').forEach(s=>s.onchange=()=>{ acts.find(x=>x.id===s.dataset.atype).type=s.value; save(); renderActs(); });
+  L.querySelectorAll('[data-ab]').forEach(i=>i.onchange=()=>{ acts.find(x=>x.id===i.dataset.ab).body=i.value; save(); });
+  L.querySelectorAll('[data-asum]').forEach(b=>b.onclick=async()=>{
+    const a=acts.find(x=>x.id===b.dataset.asum);
+    if(!(a.body||'').trim()){ toast('Type the activity notes first'); return; }
+    const block=`${TECHACT_PROMPT}\n\n--- TECH ACTIVITY ---\nTitle: ${a.title||''}\nDate: ${fmtDate(a.date)||''}\nAccount: ${a.account||''}\nType: ${a.type||''}\nOpportunity: ${a.opp||''}\nNotes: ${a.body}`;
+    try{ await navigator.clipboard.writeText(block); toast('Copied, paste into your assistant'); }
+    catch(e){ const ta=document.createElement('textarea'); ta.value=block; ta.style.cssText='position:fixed;inset:5% 5%;width:90%;height:80%;z-index:99;'; document.body.appendChild(ta); ta.select(); toast('Select all and copy'); ta.onblur=()=>ta.remove(); }
+  });
+  L.querySelectorAll('[data-adel]').forEach(b=>b.onclick=()=>{ if(confirm('Delete activity?')){ acts=acts.filter(x=>x.id!==b.dataset.adel); openActs.delete(b.dataset.adel); save(); renderActs(); } });
+  refreshAcctSelects();
+}
+$('#addAct').onclick=()=>{ const id=uid(); acts.unshift({id,title:'New tech activity',date:new Date().toISOString().slice(0,10),account:accounts[0]||'',type:'Architecture',opp:'',body:'',filed:false}); openActs.add(id); save(); renderActs(); };
+
+// ---- copy for summary (Friday handoff to Copilot) ----
+function buildRawNotes(set){
+  const dates = set.map(n=>n.date).filter(Boolean).sort();
+  const range = dates.length ? `${fmtDate(dates[0])} to ${fmtDate(dates[dates.length-1])}` : 'this week';
+  let out = `\n\n--- RAW NOTES, WEEK OF ${range} ---\n`;
+  const byAcct = {};
+  set.forEach(n=>{ (byAcct[n.account]=byAcct[n.account]||[]).push(n); });
+  Object.keys(byAcct).forEach(acct=>{
+    out += `\n=== ${acct} ===\n`;
+    byAcct[acct].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(n=>{
+      out += `\n- ${fmtDate(n.date)} | ${n.engage}${n.who?' | '+n.who:''} | topic: ${n.topic}${n.private?' | PRIVATE, planning only':''}\n`;
+      if(n.discussed) out += `  Discussed: ${n.discussed}\n`;
+      if(n.challenge) out += `  Challenge: ${n.challenge}\n`;
+      if(n.next) out += `  Outcome/next: ${n.next}\n`;
+      if(n.opp) out += `  Opportunity: ${n.opp}\n`;
+      if(n.blocker) out += `  Blocker: ${n.blocker}\n`;
+      if(n.keeper) out += `  Keeper: ${n.keeper}\n`;
+    });
+  });
+  return out;
+}
+function buildSummaryBlock(set){
+  if(!set.length) return '';
+  return COPILOT_PROMPT + buildRawNotes(set);
+}
+function buildDigestBlock(set){
+  if(!set.length) return '';
+  return DIGEST_PROMPT + buildRawNotes(set);
+}
+async function copySummary(set, opts={}){
+  if(!set.length){ toast('No notes for that range'); return; }
+  const block = buildSummaryBlock(set);
+  let copied=false;
+  try{ await navigator.clipboard.writeText(block); copied=true; toast(`Copied ${set.length} note(s) for summary`); }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=block; ta.style.cssText='position:fixed;inset:5% 5%;width:90%;height:80%;z-index:99;font-size:14px;';
+    document.body.appendChild(ta); ta.select();
+    toast('Select all and copy, then close');
+    ta.onblur=()=>ta.remove();
+  }
+  if(copied && opts.archive) setTimeout(()=>maybeArchive(opts.archiveSet||set), 250);
+}
+async function copyDigest(set){
+  if(!set.length){ toast('No notes for that range'); return; }
+  const block = buildDigestBlock(set);
+  try{ await navigator.clipboard.writeText(block); toast(`Copied ${set.length} note(s) for digest`); }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=block; ta.style.cssText='position:fixed;inset:5% 5%;width:90%;height:80%;z-index:99;font-size:14px;';
+    document.body.appendChild(ta); ta.select(); toast('Select all and copy, then close'); ta.onblur=()=>ta.remove();
+  }
+}
+function blogSet(set){ return set.filter(n=>!n.private); }
+function noteBlogNotice(set){ const p=set.filter(n=>n.private).length; if(p) toast(p+' private note'+(p>1?'s':'')+' kept out of the blog'); }
+$('#copyWeek').onclick=()=>{ const all=thisWeekNotes(); const b=blogSet(all); noteBlogNotice(all); copySummary(b, {archive:true, archiveSet:all}); };
+$('#copyDigest').onclick=()=>copyDigest(thisWeekNotes());
+$('#copyAll').onclick=()=>{ const all=activeNotes(); noteBlogNotice(all); copySummary(blogSet(all), {archive:true, archiveSet:all}); };
+$('#copySel').onclick=()=>{ if(!selected.size){ toast('Select notes on the Notes tab first'); return; } const sel=[...selected].map(id=>notes.find(n=>n.id===id)).filter(Boolean); noteBlogNotice(sel); copySummary(blogSet(sel)); };
+$('#copyPrompt').onclick=async()=>{ try{ await navigator.clipboard.writeText(COPILOT_PROMPT); toast('Blog prompt copied'); }catch(e){ toast('Could not copy, try Copy this week'); } };
+
+// ---- saved outputs ----
+const OUTKEY='atl_outputs_v1';
+let outputs = JSON.parse(localStorage.getItem(OUTKEY)||'[]');
+function saveOutputs(){ localStorage.setItem(OUTKEY, JSON.stringify(outputs)); }
+function renderOutputs(){
+  const L=$('#outList'); if(!L) return;
+  if(!outputs.length){ L.innerHTML='<div class="empty" style="padding:22px 10px;">No saved outputs yet. Paste a finished blog or digest above to keep it here.</div>'; return; }
+  L.innerHTML = outputs.map(o=>`
+    <div class="note" data-oid="${o.id}">
+      <div class="body">
+        <div class="ntitle">${esc(o.label||o.kind)} <span class="tagpill">${esc(o.kind)}</span></div>
+        <div class="meta">Saved ${fmtDate(o.savedAt)}</div>
+        <div class="fields"><div style="white-space:pre-wrap">${esc(o.text)}</div></div>
+        <div class="ctl">
+          <button class="btn btn-ghost" data-otoggle="${o.id}">View</button>
+          <button class="btn btn-ghost" data-ocopy="${o.id}">Copy</button>
+          <button class="btn btn-ghost" data-odel="${o.id}">Delete</button>
+        </div>
+      </div>
+    </div>`).join('');
+  L.querySelectorAll('[data-otoggle]').forEach(b=>b.onclick=()=>b.closest('.note').classList.toggle('open'));
+  L.querySelectorAll('[data-ocopy]').forEach(b=>b.onclick=async()=>{ const o=outputs.find(x=>x.id===b.dataset.ocopy); try{ await navigator.clipboard.writeText(o.text); toast('Copied'); }catch(e){ toast('Could not copy'); } });
+  L.querySelectorAll('[data-odel]').forEach(b=>b.onclick=()=>{ if(confirm('Delete this saved output?')){ outputs=outputs.filter(x=>x.id!==b.dataset.odel); saveOutputs(); renderOutputs(); } });
+}
+$('#saveOut').onclick=()=>{
+  const text=$('#o_text').value.trim(); if(!text){ toast('Paste some text first'); return; }
+  outputs.unshift({ id:uid(), kind:$('#o_kind').value, label:$('#o_label').value.trim(), text, savedAt:new Date().toISOString().slice(0,10) });
+  saveOutputs(); $('#o_text').value=''; $('#o_label').value=''; renderOutputs(); toast('Output saved');
+};
+$('#clearOut').onclick=()=>{ $('#o_text').value=''; $('#o_label').value=''; };
+renderOutputs();
+(function initWeekMode(){ const wm=document.getElementById('weekMode'); if(!wm) return; wm.value=weekMode; wm.onchange=()=>{ weekMode=wm.value; localStorage.setItem('atl_weekmode',weekMode); const lbl=weekMode==='rolling'?'last 7 days':(weekMode==='sun'?'Sunday start':'Monday start'); toast('Week set to '+lbl); }; })();
+(function initGuidePrompt(){ const gp=document.getElementById('guidePrompt'); if(gp) gp.textContent=COPILOT_PROMPT; })();
+function seedDemo(){
+  const iso=n=>{const x=new Date(); x.setDate(x.getDate()-n); return x.toISOString().slice(0,10);};
+  accounts=["Acme Retail","Regional Freight","Northwind Foods"];
+  notes=[
+    {id:uid(),title:"1:1 with Platform Architect",date:iso(1),account:"Acme Retail",engage:"1:1 Meeting",who:"Sample contact, Director of Infrastructure",discussed:"Reviewed the current environment and modernization priorities. Interest in resiliency and cost optimization ahead of a hardware refresh.",challenge:"Aging infrastructure and rising support costs.",next:"Schedule an architecture review and map upgrade options.",opp:"Acme Retail, Infrastructure Modernization",topic:"Hybrid Cloud",blocker:"",keeper:"Lead with risk reduction and cost, not new features.",private:false},
+    {id:uid(),title:"Account Strategy Session",date:iso(2),account:"Regional Freight",engage:"Cadence",who:"Sample internal team",discussed:"Internal coaching on how to approach the account. Win through disciplined account management, become a trusted advisor first.",challenge:"Frequent vendor personnel changes.",next:"Identify the right business owner before proposing.",opp:"",topic:"Stakeholder",blocker:"",keeper:"Trusted advisor first, sell second.",private:true},
+    {id:uid(),title:"Transcript, Data Modernization Workshop",date:iso(3),account:"Northwind Foods",engage:"Transcript",who:"",discussed:"Pasted workshop transcript covering data streaming and integration options, current pain points, and the target state for analytics.",challenge:"",next:"Summarize into the weekly blog and identify next steps.",opp:"Northwind Foods, Data Modernization",topic:"Data & Streaming",blocker:"",keeper:"",private:false}
+  ];
+  acts=[
+    {id:uid(),title:"Architecture review with Acme Retail",date:iso(1),account:"Acme Retail",type:"Architecture",opp:"Acme Retail, Infrastructure Modernization",body:"Facilitated a review of current state and target architecture. Identified resiliency and cost as the top priorities. Next step is a follow up on storage and DR options.",filed:false}
+  ];
+  localStorage.setItem(KEY, JSON.stringify(notes));
+  localStorage.setItem(AKEY, JSON.stringify(acts));
+  localStorage.setItem('atl_accounts', JSON.stringify(accounts));
+  localStorage.setItem('atl_demo_seeded','1');
+}
+if(!localStorage.getItem('atl_demo_seeded')){ seedDemo(); }
+(function initAccounts(){ renderAccountsManager(); refreshAcctSelects(); const f=document.getElementById('f_account'); if(f && !f.value) f.value=accounts[0]||''; })();
+(function initScratch(){
+  const t=document.getElementById('scratch'); if(!t) return;
+  t.value = localStorage.getItem('atl_scratch')||'';
+  t.addEventListener('input', ()=>localStorage.setItem('atl_scratch', t.value));
+  document.getElementById('scratchSave').onclick=()=>{ localStorage.setItem('atl_scratch', t.value); toast('Scratch saved'); };
+  document.getElementById('scratchClear').onclick=()=>{ if(!t.value.trim() || confirm('Clear the scratch pad?')){ t.value=''; localStorage.setItem('atl_scratch',''); toast('Cleared'); } };
+})();
+(function initCapMode(){
+  const card=document.querySelector('#capture .card'); if(!card) return;
+  const btns=document.querySelectorAll('.capmode .cm');
+  let mode=localStorage.getItem('atl_capmode')||'full';
+  function apply(){
+    card.classList.toggle('quick', mode==='quick');
+    btns.forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+    const hint=document.getElementById('capHint'); const dl=document.getElementById('discLabel');
+    if(mode==='quick'){ if(hint) hint.textContent='Paste a transcript or note, pick the account, and save. The rest is optional.'; if(dl) dl.textContent='Paste or type the note'; const e=document.getElementById('f_engage'); if(e) e.value='Transcript'; }
+    else { if(hint) hint.textContent='Capture fast. Raw is fine. Nothing is rewritten, your words stay your words.'; if(dl) dl.textContent='What was discussed'; }
+  }
+  btns.forEach(b=>b.onclick=()=>{ mode=b.dataset.mode; localStorage.setItem('atl_capmode',mode); apply(); });
+  apply();
+})();
+
+// ---- generate ----
+$('#genBtn').onclick=()=>{ if(!selected.size){ toast('Select notes first'); return; } generate([...selected]); };
+$('#genAll').onclick=()=>{ const w=thisWeekNotes(); if(!w.length){ toast('No notes dated this week'); return; } generate(w.map(n=>n.id)); };
+
+function generate(ids){
+  const set = ids.map(id=>notes.find(n=>n.id===id)).filter(Boolean);
+  if(!set.length){ toast('Nothing to generate'); return; }
+  const byDate = [...set].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const acct = set[0].account;
+
+  // Blog
+  let blog = `${acct}\n\nThis week's engagements across the ${acct} account:\n\n`;
+  byDate.forEach(n=>{
+    let line = `• ${n.engage}`;
+    if(n.who) line += ` with ${n.who.split('—')[0].split(',')[0].trim()}`;
+    if(n.discussed) line += ` — ${n.discussed}`;
+    blog += line + '\n';
+    if(n.next) blog += `   Next step: ${n.next}\n`;
+    blog += '\n';
+  });
+
+  // Status report
+  let status = `WEEKLY STATUS — ${acct}\n\n`;
+  byDate.forEach(n=>{
+    status += `${fmtDate(n.date)} · ${n.topic} · ${n.engage}\n`;
+    if(n.discussed) status += `  Activity: ${n.discussed}\n`;
+    if(n.challenge) status += `  Challenge: ${n.challenge}\n`;
+    if(n.next) status += `  Outcome / next: ${n.next}\n`;
+    if(n.blocker) status += `  Blocker: ${n.blocker}\n`;
+    status += '\n';
+  });
+
+  // ISC log — date-first house style
+  let isc = '';
+  byDate.forEach(n=>{
+    const who = n.who ? ' w/ '+n.who.split('—')[0].split(',')[0].trim() : '';
+    const topic = n.discussed ? ' on '+n.discussed.replace(/\.$/,'') : '';
+    let entry = `${fmtDate(n.date)} – ${n.engage}${who}${topic}.`;
+    if(n.next) entry += ` Next: ${n.next.replace(/\.$/,'')}.`;
+    isc += entry + (n.opp?`  [${n.opp}]`:'') + '\n\n';
+  });
+
+  $('#outBox').innerHTML = [
+    block('Weekly Blog', blog.trim()),
+    block('Status Report', status.trim()),
+    block('ISC Activity Log', isc.trim())
+  ].join('');
+  $('#outBox').querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+    navigator.clipboard.writeText(b.closest('.out').querySelector('pre').textContent); toast('Copied');
+  });
+  toast('Draft generated');
+}
+function block(t,c){ return `<div class="out"><h3>${t} <button class="btn btn-gold" data-copy style="font-size:12px;padding:6px 13px;">Copy</button></h3><pre>${esc(c)}</pre></div>`; }
+
+// ---- export / import ----
+$('#exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({notes,acts},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='atl-field-notes-backup.json'; a.click(); toast('Backup downloaded');
+};
+$('#importBtn').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(d.notes)notes=d.notes; if(d.acts)acts=d.acts; save(); renderNotes(); renderActs(); toast('Backup imported'); }catch(err){ toast('Could not read file'); } };
+  r.readAsText(f);
+};
+
+(function initReset(){ const b=document.getElementById('resetDemo'); if(!b) return; b.onclick=()=>{ if(confirm('Reset the demo back to sample data? This clears anything typed here.')){ localStorage.removeItem('atl_demo_seeded'); seedDemo(); renderNotes(); renderActs(); refreshAcctSelects(); refreshCounts(); if(typeof renderOutputs==='function') renderOutputs(); const f=document.getElementById('f_account'); if(f) f.value=accounts[0]||''; showArchived=false; toast('Demo reset'); } }; })();
+refreshCounts();
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }); }
+</script>
+</body>
+</html>
