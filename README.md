@@ -36,4 +36,5 @@ This is a prototype and proof of concept. It validates the workflow and the hous
 
 ## Built by
 
-Jetta Jones, Account Technical Leadership.
+Jetta Jones, Account Technical Leadership\Field CTO.
+
